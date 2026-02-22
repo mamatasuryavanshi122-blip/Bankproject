@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kodbank - Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <h2>Welcome Back</h2>
+            <form id="loginForm">
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="username" required>
+                </div>
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="btn">Login</button>
+            </form>
+            <p id="message" class="error-text"></p>
+            <p class="switch-page">Don't have an account? <a href="register.html">Register</a></p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = '';
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    messageEl.style.color = 'green';
+                    messageEl.textContent = 'Login successful! Redirecting...';
+
+                    // Store token in LocalStorage (safer for SPA than cookies if not HTTPOnly)
+                    localStorage.setItem('kodbank_token', data.token);
+
+                    setTimeout(() => window.location.href = 'dashboard.html', 1000);
+                } else {
+                    messageEl.style.color = 'red';
+                    // PDF says "If login fails -> send error message"
+                    messageEl.textContent = data.error || 'Login failed';
+                }
+            } catch (error) {
+                messageEl.textContent = 'Error connecting to server.';
+            }
+        });
+    </script>
+</body>
+
+</html>

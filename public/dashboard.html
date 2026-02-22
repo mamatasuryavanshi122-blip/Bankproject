@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kodbank - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Confetti Library from CDNs -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+
+<body>
+    <div class="navbar">
+        <div class="nav-logo">🏦 Kodbank</div>
+        <button id="logoutBtn" class="btn-outline">Logout</button>
+    </div>
+    <div class="container dashboard-container">
+
+        <div class="card dashboard-card">
+            <h2>User Dashboard</h2>
+            <p>Welcome to your secure banking portal.</p>
+
+            <button id="checkBalanceBtn" class="btn btn-large mt-2">Check Balance</button>
+
+            <div id="balanceDisplay" class="balance-display hidden">
+                <p>Your balance is:</p>
+                <h1 id="balanceAmount">₹0.00</h1>
+            </div>
+
+            <p id="message" class="error-text mt-2"></p>
+        </div>
+    </div>
+
+    <script>
+        // Check if token exists, else redirect
+        const token = localStorage.getItem('kodbank_token');
+        if (!token) {
+            window.location.href = 'login.html';
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('kodbank_token');
+            window.location.href = 'login.html';
+        });
+
+        document.getElementById('checkBalanceBtn').addEventListener('click', async () => {
+            const messageEl = document.getElementById('message');
+            const balanceDisplay = document.getElementById('balanceDisplay');
+            const balanceAmount = document.getElementById('balanceAmount');
+
+            messageEl.textContent = '';
+            messageEl.style.color = 'red';
+
+            try {
+                const response = await fetch('/api/balance', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Show balance
+                    balanceAmount.textContent = `₹${parseFloat(data.balance).toLocaleString('en-IN')}`;
+                    balanceDisplay.classList.remove('hidden');
+                    balanceDisplay.classList.add('fade-in');
+
+                    // PDF rule: animation effect / party popper / confetti
+                    fireConfetti();
+                } else {
+                    messageEl.textContent = data.error || 'Failed to fetch balance.';
+                    if (response.status === 401) {
+                        // "If token expired -> show error"
+                        setTimeout(() => {
+                            localStorage.removeItem('kodbank_token');
+                            window.location.href = 'login.html';
+                        }, 2000);
+                    }
+                }
+            } catch (error) {
+                messageEl.textContent = 'Error connecting to server.';
+            }
+        });
+
+        function fireConfetti() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            var interval = setInterval(function () {
+                var timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+
+                var particleCount = 50 * (timeLeft / duration);
+
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+    </script>
+</body>
+
+</html>
